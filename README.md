@@ -11,14 +11,15 @@ Works on phones (touch controls) and laptops (keyboard and mouse, gamepad too). 
 | Mode | What it is |
 |---|---|
 | Play solo | You plus 0 to 3 bot buddies. Works anywhere. |
-| Host game | Opens an online camp and shows a 4-letter code. Share it with up to 3 friends. Bots can fill empty slots. |
+| Host game | Opens an online camp with a 4-letter code and a Share link button. Up to 3 friends can join. Bots can fill empty slots. |
 | Join game | Type a friend's 4-letter code to join their camp, even after the match has started. |
 
 ## How host and join work
 
 1. One player opens the link and taps **Host game**. A 4-letter camp code appears.
-2. Friends open the same link on their own phone or laptop, tap **Join game** and type the code.
-3. Everyone picks a survivor and taps **Ready**. The host taps **Start**.
+2. The host taps **Share link** and sends it on WhatsApp or anywhere. The link carries the code, like `https://iam-abhijeet.github.io/lost-island-camp/?camp=ABCD`, so friends who open it join the camp straight away.
+3. Or friends open the game, tap **Join game** and type the code.
+4. Everyone picks a survivor and taps **Ready**. The host taps **Start**.
 
 Players connect directly to each other (peer-to-peer WebRTC). A free public matchmaking server ([PeerJS](https://peerjs.com)) only introduces the devices to each other; the host's device runs the island. Nobody needs an account. If the host leaves, the camp ends.
 

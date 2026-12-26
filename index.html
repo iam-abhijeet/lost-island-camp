@@ -149,7 +149,7 @@ body.touch #placeBar{bottom:auto;top:calc(max(10px,env(safe-area-inset-top)) + 7
 
 <div id="lobby" class="screen shade hide"><div class="card">
   <h2 style="font-size:34px" id="lobbyH">Camp lobby</h2>
-  <div id="hostBox" class="card" style="gap:6px"><p class="note">Camp code for your friends</p><div class="code" id="codeT">----</div><claude-share></claude-share><p class="note">Friends open this same page on claude.ai, press Join game and type the code.</p></div>
+  <div id="hostBox" class="card" style="gap:6px"><p class="note">Camp code for your friends</p><div class="code" id="codeT">----</div><button class="big" id="shareBtn">Share link</button><p class="note" id="shareNote">Friends who open the link join your camp straight away, or they can press Join game and type the code.</p></div>
   <div id="joinBox" class="row"><input id="joinCode" maxlength="4" autocomplete="off" aria-label="Camp code" placeholder="CODE"><button class="big" id="joinGo">Join</button></div>
   <div class="chars" id="lchars"></div>
   <div class="slots" id="slots"></div>
@@ -2416,6 +2416,22 @@ applyQuality();
 renderer.setAnimationLoop(now => safely(frame, now));
 setLoad(1);
 setTimeout(() => { G.mode = 'title'; screen('title'); STATS.readyMs = Math.round(performance.now()); }, 150);
+
+const campLink = () => location.origin + location.pathname + '?camp=' + NET.code;
+$('shareBtn').onclick = async () => {
+  if (NET.mode !== 'host' || !NET.code) return;
+  const url = campLink(), text = 'Join my Lost Island Camp! Camp code ' + NET.code;
+  sfx('ui');
+  try { if (navigator.share) { await navigator.share({title: 'Lost Island Camp', text, url}); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
+  try { await navigator.clipboard.writeText(text + ' ' + url); $('shareNote').textContent = 'Link copied. Paste it to your friends: ' + url; }
+  catch (e) { $('shareNote').textContent = 'Send this link to your friends: ' + url; }
+};
+const autoCamp = cleanCode(new URLSearchParams(location.search).get('camp'));
+if (autoCamp.length === 4) setTimeout(async () => {
+  try { history.replaceState(null, '', location.pathname); } catch (e) {}
+  await openLobby('join'); $('joinCode').value = autoCamp; joinWith(autoCamp);
+}, 450);
+
 
 /* test hooks */
 window.LIC = {compM, downM, upM, rtB, water, sky, terrain, sun, hemi, PA, PN, G, NET, Q, NODES, IN, STATS, FT, CAM, PLAN, BUILD, CRAFT, GKIND, press, release, simulate, newRun, setQuality, applyAct, spawnEnemy, requestAct, hurtFire, startHostRun, joinWith, openLobby, renderer, scene, camera, has, placeOK, endRun, hostSnapshot,
