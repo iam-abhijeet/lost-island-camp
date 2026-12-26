@@ -1,4 +1,5 @@
 function makePeerLobby(PeerCtor, opts = {}) {
+  const dbg = opts.log || (() => {});
   const isHostMode = opts.isHost || (() => typeof NET !== 'undefined' && NET.mode === 'host');
   function makeRoom(name, asHost) {
     const hostId = name; // e.g. lic-abcd
@@ -41,8 +42,8 @@ function makePeerLobby(PeerCtor, opts = {}) {
     }
     function hostAccept(c) {
       if (closed) { try { c.close(); } catch (e) {} return; }
-      const id = c.peer;
-      c.on('open', () => {
+      const id = c.peer; dbg('host: incoming ' + id);
+      c.on('open', () => { dbg('host: conn open ' + id);
         const old = conns.get(id); if (old && old !== c) try { old.close(); } catch (e) {}
         conns.set(id, c);
         // the newcomer gets the host and everyone already here
@@ -55,8 +56,9 @@ function makePeerLobby(PeerCtor, opts = {}) {
     }
     function clientConnect() {
       if (closed || !peer || peer.destroyed) return;
-      const c = peer.connect(hostId, {reliable: true, serialization: 'json'});
-      c.on('open', () => { conns.set('host', c); setConnected(true); sendTo(c, {k: 'p', raw: JSON.stringify(mine)}); });
+      const c = peer.connect(hostId, {reliable: true, serialization: 'json'}); dbg('client: connecting');
+      c.on('iceStateChanged', st => dbg('client: ice ' + st));
+      c.on('open', () => { dbg('client: conn open'); conns.set('host', c); setConnected(true); sendTo(c, {k: 'p', raw: JSON.stringify(mine)}); });
       c.on('data', m => onData(c, 'host', m));
       const gone = () => { if (conns.get('host') !== c) return; conns.delete('host'); for (const id of [...remote.keys()]) remote.delete(id); notify(); setConnected(false); scheduleRetry(); };
       c.on('close', gone); c.on('error', gone);
@@ -77,7 +79,7 @@ function makePeerLobby(PeerCtor, opts = {}) {
       });
       peer.on('disconnected', () => { if (!closed && !peer.destroyed) setTimeout(() => { try { peer.reconnect(); } catch (e) {} }, 1000); });
       peer.on('error', err => {
-        const t = err && err.type;
+        const t = err && err.type; dbg((asHost ? 'host' : 'client') + ': error ' + t + ' ' + (err && err.message));
         if (!opened) { reject({code: t === 'unavailable-id' ? 'taken' : t || 'offline', message: String(err && err.message || err)}); return; }
         if (t === 'peer-unavailable' && !asHost) scheduleRetry();
       });

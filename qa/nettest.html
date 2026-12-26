@@ -10,7 +10,7 @@ async function until(fn, ms = 20000) { const t = Date.now(); while (Date.now() -
 (async () => {
   try {
     const code = 'lic-t' + Math.random().toString(36).slice(2, 6);
-    const L = () => makePeerLobby(window.Peer);
+    const L = () => makePeerLobby(window.Peer, {log: m => say('  · ' + m)});
     const t0 = Date.now();
     const host = await L().join(code, {host: true}); say('host open ' + (Date.now() - t0) + 'ms');
     let hp = []; host.onPeers(c => hp = c.peers);
