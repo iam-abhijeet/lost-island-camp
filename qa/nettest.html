@@ -1,0 +1,47 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>LIC net test</title>
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script src="peerroom.js"></script></head>
+<body><h1>net test</h1><pre id="out">running…</pre>
+<script>
+const out = document.getElementById('out'); const log = [];
+const say = s => { log.push(s); out.textContent = log.join('\n'); };
+const wait = ms => new Promise(r => setTimeout(r, ms));
+async function until(fn, ms = 20000) { const t = Date.now(); while (Date.now() - t < ms) { if (fn()) return true; await wait(100); } return false; }
+(async () => {
+  try {
+    const code = 'lic-t' + Math.random().toString(36).slice(2, 6);
+    const L = () => makePeerLobby(window.Peer);
+    const t0 = Date.now();
+    const host = await L().join(code, {host: true}); say('host open ' + (Date.now() - t0) + 'ms');
+    let hp = []; host.onPeers(c => hp = c.peers);
+    await host.presence({r: 'h', st: 'lobby', nm: 'Host'});
+    const c1 = await L().join(code, {host: false}); say('client1 open');
+    let p1 = []; c1.onPeers(c => p1 = c.peers);
+    await c1.presence({r: 'c', nm: 'One', rd: 1});
+    say('client1 sees host: ' + await until(() => p1.some(p => !p.isMe && p.presence.r === 'h')));
+    say('host sees client1: ' + await until(() => hp.some(p => !p.isMe && p.presence.nm === 'One')));
+    // host snapshot stream, about 3.5 KB like the game's
+    let got = 0, lastPres = null; const big = 'x'.repeat(3400);
+    for (let i = 0; i < 20; i++) { await host.presence({r: 'h', st: 'play', s: {t: i, pad: big}}); await wait(80); }
+    await until(() => { const h = p1.find(p => p.presence.r === 'h'); return h && h.presence.s && h.presence.s.t === 19; }, 8000);
+    const h1 = p1.find(p => p.presence.r === 'h'); say('client1 got last snapshot: ' + !!(h1 && h1.presence.s && h1.presence.s.t === 19));
+    // mid-game join
+    const c2 = await L().join(code, {host: false}); say('client2 open (mid-game)');
+    let p2 = []; c2.onPeers(c => p2 = c.peers);
+    await c2.presence({r: 'c', nm: 'Two'});
+    say('client2 sees host snapshot: ' + await until(() => p2.some(p => p.presence.r === 'h' && p.presence.s)));
+    say('client2 sees client1: ' + await until(() => p2.some(p => p.presence.nm === 'One')));
+    say('client1 sees client2: ' + await until(() => p1.some(p => p.presence.nm === 'Two')));
+    say('host sees 2 clients: ' + await until(() => hp.filter(p => p.presence.r === 'c').length === 2));
+    await c2.leave(); say('client2 left');
+    say('host drops client2: ' + await until(() => hp.filter(p => p.presence.r === 'c').length === 1, 10000));
+    say('client1 drops client2: ' + await until(() => !p1.some(p => p.presence.nm === 'Two'), 10000));
+    // taken code
+    try { await L().join(code, {host: true}); say('taken code: NOT rejected'); } catch (e) { say('taken code rejected: ' + e.code); }
+    await host.leave(); say('host left');
+    say('client1 loses host: ' + await until(() => !p1.some(p => p.presence.r === 'h'), 10000));
+    await c1.leave();
+    say('DONE');
+  } catch (e) { say('ERROR ' + JSON.stringify(e) + ' ' + (e && e.message)); }
+})();
+</script></body></html>
